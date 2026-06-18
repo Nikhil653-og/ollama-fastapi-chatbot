@@ -1,0 +1,147 @@
+<html>
+    <head>
+        <title>chatbot website</title>
+    </head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>chatbot website</h1>
+        </div>
+        <div class="chat-body" id="botMsg">
+            <p>Bot:Hello hi</p>
+        </div>
+        <div class="footer">
+            <form>
+                <input type="text" name="prompt">
+                <button type="submit" onclick="appendMessage(event)">send</button>
+            </form>
+        </div>
+    <script>
+        let lastSentMessage = "";
+        async function appendMessage(event)
+        {
+            event.preventDefault();
+            let usr_msg=document.getElementsByName("prompt")[0].value.trim();
+            if (usr_msg=="")
+                return 
+            lastSentMessage=usr_msg;
+            let new_msgDiv=document.createElement("div");
+            new_msgDiv.className="chat-body";
+            new_msgDiv.id="user";
+            new_msgDiv.textContent="User:"+usr_msg;
+            let chatBoxappend=document.getElementById("botMsg");
+            chatBoxappend.appendChild(new_msgDiv);
+            document.getElementsByName("prompt")[0].value = "";
+            let bot_msgDiv=document.createElement("div");
+            bot_msgDiv.className="chat-body";
+           // bot_msgDiv.id="botMsg";
+            
+         try {
+                
+                const response = await fetch("http://127.0.0.1:8000/generate", {
+                    method: "POST", 
+                    headers: {
+                        "Content-Type": "application/json" ,
+                        "x-api-key": "secret_key"
+                    },
+                    body: JSON.stringify({ prompt: usr_msg }) 
+                });
+
+                if (!response.ok) {
+                    const err = await response.text();
+                    throw new Error(`Status ${response.status}: ${err}`);
+                }
+
+                const data = await response.json();
+                bot_msgDiv.textContent = "bot: " + data.response; 
+            } catch (error) {
+                console.error("Fetch error:", error);
+                bot_msgDiv.textContent = "bot: Could not reach the server.";
+            }
+            chatBoxappend.appendChild(bot_msgDiv);
+            //bot_msgDiv.textContent="";
+            chatBoxappend.scrollTop = chatBoxappend.scrollHeight;
+        }
+        
+    </script>
+    <div class="calc">
+        <div class="calc_header">
+            <h3>Calculator</h3>
+        </div>
+        <div class="calc_body" id="calc_bot">
+            <p>Enter the two number</p>
+        </div>
+        <div class="calc_footer">
+            <form>
+                <input type="text" id="calc_entry_1" placeholder="Enter first number">
+                <br>
+                <input type="text" id="calc_entry_2" placeholder="Enter second number">
+                <br>
+                <button type="submit" onclick="addNUmbers(event)">Submit</button>
+            </form>
+        </div>
+        <script>
+            async function addNUmbers(event)
+            {
+                event.preventDefault();
+                let num_a=parseInt(document.getElementById("calc_entry_1").value);
+                let num_b=parseInt(document.getElementById("calc_entry_2").value);
+
+                const response = await fetch(`http://127.0.0.1:8000/add`,{
+                    method: "Post",
+                    headers: {
+                        "Content-Type":"application/json"
+                    },
+                    body: JSON.stringify({
+                        a:num_a,
+                        b:num_b
+                })
+                    }
+                );
+                   if (!response.ok) {
+                        throw new Error("Server error");
+                    }
+                const data= await response.json()
+                 document.getElementById("calc_bot").textContent =
+                    "Result: " + data.result;
+            }
+        </script>
+    </div>
+    <div class="test_div">
+        <p>response:</p>
+        <div class="test_div" id="resp">
+
+        </div>
+        <button name="action" onclick="recieve_response(event)">Click</button>
+    </div>
+    <script>
+        async function recieve_response(event)
+        {
+            event.preventDefault();
+           // let usr_msg=document.getElementsByName("prompt")[0].value.trim();
+           let usr_msg = lastSentMessage;
+            if (!usr_msg) {
+                usr_msg = "No prompt entered (or field was cleared)";
+            }
+            let num_a=parseInt(document.getElementById("calc_entry_1").value);
+            let num_b=parseInt(document.getElementById("calc_entry_2").value);
+
+            const response= await fetch(`http://127.0.0.1:8000/api/v1/test/test`,{
+                method:"Post",
+                headers:{
+                    "Content-Type":"application/json"
+                },
+                body: JSON.stringify({
+                    prompt:usr_msg,
+                    a:num_a,
+                    b:num_b
+                })
+        });
+        
+        const data = await response.json()
+        document.getElementById("resp").textContent=`prompt: ${data.prompt}\na: ${data.a}\nb: ${data.b}`;
+
+        }
+    </script>
+</body>
+</html>
